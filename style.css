@@ -301,6 +301,7 @@ svg.box-diagram {
 	display: block;
 	width: 100%;
 	max-width: 520px;
+	margin: 0 auto;
 	height: auto;
 	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 	font-size: 13px;
@@ -314,7 +315,7 @@ svg.box-diagram {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	align-items: flex-start;
+	align-items: center;
 }
 
 table {

@@ -3,7 +3,7 @@
 	--muted: #59636e;
 	--border: #d8dee4;
 	--panel: #f6f8fa;
-	--accent: #e26f46;
+	--accent: #472dbe;
 	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 	color: var(--text);
 }
@@ -44,7 +44,7 @@ body {
 	display: inline-flex;
 	align-items: center;
 	padding: 3px;
-	background: #fff4ef;
+	background: #f0edfb;
 	border: 2px solid var(--accent);
 	border-radius: 10px;
 }
@@ -70,7 +70,7 @@ body {
 }
 
 .segmented label:hover span {
-	background: #fde2d7;
+	background: #e0daf7;
 }
 
 .segmented input:checked + span {
@@ -114,7 +114,7 @@ body {
 }
 
 main {
-	max-width: 940px;
+	max-width: 1420px;
 	margin: 0 auto;
 	padding: 8px 24px 48px;
 }
@@ -225,18 +225,24 @@ details.stream-data summary {
 
 /* Plots */
 
-/* Everything in one column: plots, diagram, tables and notes below each other */
+/* The two plots side by side; they wrap below each other on narrow screens */
+.plots {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 20px 28px;
+	align-items: flex-start;
+}
 
-.stack,
-.plots,
+.plot-box {
+	flex: 1 1 560px;
+	max-width: 680px;
+}
+
+/* Diagram, tables and notes below each other */
 .report {
 	display: flex;
 	flex-direction: column;
 	gap: 20px;
-}
-
-.plot-box {
-	max-width: 860px;
 }
 
 svg.plot {

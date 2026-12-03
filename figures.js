@@ -7,7 +7,7 @@
 const Q_AXIS_MAX = 40;
 const T_AXIS_LIMITS = [16, 178];
 const PLOT_HEIGHT = 400;
-const PLOT_WIDTH = 860;
+const PLOT_WIDTH = 680;
 
 // Colors of the Plots.jl default palette
 const COLOR_SOURCE = "#009af9";

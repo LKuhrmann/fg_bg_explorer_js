@@ -283,24 +283,6 @@ function addPocketNotes(p, res, hp, annotate, dx) {
 }
 
 /**
- * GCC of one background process
- * @param {string} backgroundName
- * @param {HTMLElement} container
- */
-function plotBackground(backgroundName, container) {
-	const bg = BACKGROUNDS[backgroundName];
-	const g = problemTable(shiftStreams(bg.streams));
-	const p = gccPlot(bg.title, Q_AXIS_MAX, PLOT_WIDTH);
-	addPockets(p, g);
-	addGcc(p, g, { label: "GCC" });
-	addUtilityBar(p, g, "hot");
-	addUtilityBar(p, g, "cold");
-	// pinch last, so it is drawn on top
-	addPinch(p, g, 0);
-	p.mount(container);
-}
-
-/**
  * Left: foreground (heat pump) against background (process GCC), the background moved to
  * the right by dx where needed. Right: GCC of process and heat pump together.
  * annotate = true: write Q_cond, Q_evap / Q_vap, W_HP and the new Q_h,min / Q_c,min
@@ -309,8 +291,9 @@ function plotBackground(backgroundName, container) {
  * @param {boolean} annotate
  * @param {HTMLElement} leftContainer
  * @param {HTMLElement} rightContainer
+ * @param {string} errorText shown in both panels when there is no heat pump (res.hp === null)
  */
-function plotIntegration(res, annotate, leftContainer, rightContainer) {
+function plotIntegration(res, annotate, leftContainer, rightContainer, errorText) {
 	const hp = res.hp;
 	const dx = backgroundShift(res);
 	const xmax = Math.max(Q_AXIS_MAX, Math.max(...res.after.Q) + 6, Math.max(...res.before.Q) + dx + 6);
@@ -342,7 +325,7 @@ function plotIntegration(res, annotate, leftContainer, rightContainer) {
 	// no heat pump possible: say so in both panels
 	if (hp === null) {
 		for (const p of [p1, p2]) {
-			p.text(xmax / 2, T_AXIS_LIMITS[1] - 8, ["Error: T_{cond} must be higher than T_{evap}"], {
+			p.text(xmax / 2, T_AXIS_LIMITS[1] - 8, ["Error: " + errorText], {
 				color: "red", size: 18, halign: "center", valign: "center",
 			});
 		}
@@ -535,12 +518,13 @@ function integrationTables(res, hp) {
 }
 
 /**
- * Box diagram on the left, tables and notes on the right
+ * Box diagram, then tables and notes
  * @param {Integration} res
  * @param {string} id
+ * @param {string} errorHtml shown instead of the tables when there is no heat pump
  */
-function integrationReport(res, id) {
-	let text = "<p class='warning'><b>⚠ The condenser must be warmer than the evaporator.</b> Choose a higher T<sub>cond</sub> or a lower T<sub>evap</sub>.</p>";
+function integrationReport(res, id, errorHtml) {
+	let text = "<p class='warning'>⚠ " + errorHtml + "</p>";
 	if (res.hp !== null) {
 		const items = [];
 		for (const note of integrationNotes(res, res.hp)) {

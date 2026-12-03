@@ -1,0 +1,11 @@
+{
+  "name": "fg-bg-explorer",
+  "private": true,
+  "description": "Heat pump integration: foreground / background analysis (static page)",
+  "scripts": {
+    "check": "tsc -p jsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

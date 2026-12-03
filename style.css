@@ -38,57 +38,67 @@ body {
 	color: var(--muted);
 }
 
-/* Process selector: large segmented buttons */
+/* Segmented buttons (radio groups): process, heat pump type, sizing side */
 
-.process-picker {
-	display: flex;
+.segmented {
+	display: inline-flex;
 	align-items: center;
-	gap: 0;
-	padding: 4px;
+	padding: 3px;
 	background: #fff4ef;
 	border: 2px solid var(--accent);
+	border-radius: 10px;
+}
+
+.segmented label {
+	cursor: pointer;
+}
+
+.segmented input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.segmented label span {
+	display: block;
+	min-width: 2.6em;
+	padding: 4px 14px;
+	border-radius: 7px;
+	text-align: center;
+	font-weight: 700;
+	color: var(--accent);
+}
+
+.segmented label:hover span {
+	background: #fde2d7;
+}
+
+.segmented input:checked + span {
+	background: var(--accent);
+	color: white;
+}
+
+.segmented input:focus-visible + span {
+	outline: 2px solid var(--text);
+	outline-offset: 2px;
+}
+
+/* The process selector in the header is larger */
+
+.process-picker {
+	padding: 4px;
 	border-radius: 12px;
+}
+
+.process-picker label span {
+	padding: 6px 14px;
+	font-size: 1.15rem;
 }
 
 .picker-label {
 	padding: 0 14px 0 10px;
 	font-weight: 700;
 	font-size: 1.05rem;
-}
-
-.process-picker label {
-	cursor: pointer;
-}
-
-.process-picker input {
-	position: absolute;
-	opacity: 0;
-	pointer-events: none;
-}
-
-.process-picker label span {
-	display: block;
-	min-width: 2.6em;
-	padding: 6px 14px;
-	border-radius: 8px;
-	text-align: center;
-	font-size: 1.15rem;
-	font-weight: 700;
-	color: var(--accent);
-}
-
-.process-picker label:hover span {
-	background: #fde2d7;
-}
-
-.process-picker input:checked + span {
-	background: var(--accent);
-	color: white;
-}
-
-.process-picker input:focus-visible + span {
-	outline: 2px solid var(--text);
-	outline-offset: 2px;
 }
 
 .process-badge {
@@ -150,39 +160,45 @@ h2 {
 	padding: 0 3px;
 }
 
-/* Controls */
+/* Controls: one labelled row per setting */
 
 .controls {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 10px 28px;
-	padding: 10px 14px;
-	margin: 6px 0 10px;
+	flex-direction: column;
+	gap: 12px;
+	padding: 14px 16px;
+	margin: 8px 0 14px;
 	background: var(--panel);
 	border: 1px solid var(--border);
 	border-radius: 8px;
 }
 
-.slider {
+.control-row {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 10px;
+	gap: 8px 14px;
+	min-height: 34px;
 }
 
-.slider .name {
-	min-width: 3.4em;
+.row-label {
+	width: 11em;
 	font-weight: 600;
 }
 
-.slider input {
-	width: 200px;
+.control-row input[type="range"] {
+	width: 300px;
 	accent-color: var(--accent);
 }
 
-.slider output {
+.control-row output {
 	min-width: 4.5em;
 	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+}
+
+.fixed-value {
+	font-weight: 600;
 }
 
 .check {
@@ -195,6 +211,17 @@ h2 {
 .check input {
 	accent-color: var(--accent);
 }
+
+details.stream-data {
+	margin-top: 24px;
+}
+
+details.stream-data summary {
+	cursor: pointer;
+	font-weight: 600;
+	margin-bottom: 8px;
+}
+
 
 /* Plots */
 

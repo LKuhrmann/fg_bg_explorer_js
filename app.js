@@ -19,10 +19,15 @@ function inputById(id) {
 	return /** @type {HTMLInputElement} */ (byId(id));
 }
 
-function selectedProcess() {
-	const checked = /** @type {HTMLInputElement | null} */ (document.querySelector("input[name=process]:checked"));
+/**
+ * Value of the checked radio button in a group
+ * @param {string} name
+ */
+function radioValue(name) {
+	const checked = /** @type {HTMLInputElement | null} */ (
+		document.querySelector("input[name=" + name + "]:checked"));
 	if (checked === null) {
-		return "A";
+		throw new Error("No radio button checked in " + name);
 	}
 	return checked.value;
 }
@@ -38,81 +43,88 @@ function sliderValue(id, unit) {
 	return value;
 }
 
-/**
- * @param {Integration} res
- * @param {boolean} annotate
- * @param {string} section number of the section, used in the element ids
- */
-function showIntegration(res, annotate, section) {
-	plotIntegration(res, annotate, byId("plot_" + section + "a"), byId("plot_" + section + "b"));
-	byId("report_" + section).innerHTML = integrationReport(res, "s" + section);
+/** @param {boolean} visible @param {HTMLElement} el */
+function setVisible(el, visible) {
+	el.hidden = !visible;
 }
 
-function updateSection1() {
-	const process = selectedProcess();
-	plotBackground(process, byId("plot_1"));
-	byId("streams_1").innerHTML = streamTable(process);
-}
+function update() {
+	const process = radioValue("process");
+	const kind = radioValue("kind");
+	const sizeSide = radioValue("size_side");
+	const isMvr = kind === "MVR";
 
-function updateSection2() {
-	const TEvap = sliderValue("T_evap_2", "°C");
-	const TCond = sliderValue("T_cond_2", "°C");
-	const annotate = inputById("show_values_2").checked;
-	const hp = closedCycleHeatPump(TEvap, TCond, Q_COND_PLACEMENT);
-	showIntegration(integrateHeatPump(selectedProcess(), hp), annotate, "2");
-}
-
-function updateSection3() {
-	const process = selectedProcess();
-	const TEvap = sliderValue("T_evap_3", "°C");
-	const QCond = sliderValue("Q_cond_3", "MW");
-	const annotate = inputById("show_values_3").checked;
-	const TCond = BACKGROUNDS[process].T_cond_sizing;
-	byId("T_cond_3").textContent = String(TCond);
-	const hp = closedCycleHeatPump(TEvap, TCond, QCond);
-	showIntegration(integrateHeatPump(process, hp), annotate, "3");
-}
-
-function updateSection4() {
-	const process = selectedProcess();
-	const lift = sliderValue("lift_4", "K");
-	const QVap = sliderValue("Q_vap_4", "MW");
-	const annotate = inputById("show_values_4").checked;
-	const hp = mvrHeatPump(vapourTemperature(process), lift, QVap);
-	showIntegration(integrateHeatPump(process, hp), annotate, "4");
-}
-
-function updateAll() {
-	const title = BACKGROUNDS[selectedProcess()].title;
 	for (const badge of document.querySelectorAll(".process-badge")) {
-		badge.textContent = title;
+		badge.textContent = BACKGROUNDS[process].title;
 	}
-	updateSection1();
-	updateSection2();
-	updateSection3();
-	updateSection4();
-}
 
-/**
- * @param {string[]} ids
- * @param {() => void} update
- */
-function listen(ids, update) {
-	for (const id of ids) {
-		byId(id).addEventListener("input", update);
+	// Heat source: the evaporator temperature for a CCC, the process vapour for MVR
+	const TEvapSlider = inputById("T_evap");
+	setVisible(TEvapSlider, !isMvr);
+	setVisible(byId("T_evap_out"), !isMvr);
+	setVisible(byId("T_vap_fixed"), isMvr);
+	let TSource = sliderValue("T_evap", "°C");
+	let sourceName = "Evaporator";
+	let sourceSymbol = "evap";
+	if (isMvr) {
+		TSource = vapourTemperature(process);
+		sourceName = "Vapour";
+		sourceSymbol = "vap";
+		byId("T_vap_fixed").textContent = TSource + " °C (process vapour, given by the process)";
+		byId("kind_hint").textContent = "Mechanical vapour recompression: the process vapour itself is compressed.";
+	} else {
+		byId("kind_hint").textContent = "Closed compression cycle with its own working fluid.";
 	}
+	byId("T_source_label").innerHTML = sourceName + " T<sub>" + sourceSymbol + "</sub>";
+	byId("source_side_name").textContent = sourceName;
+
+	const TSink = sliderValue("T_cond", "°C");
+	byId("lift_out").innerHTML = "ΔT<sub>lift</sub> = " + fmt(TSink - TSource, 0) + " K";
+
+	let QSymbol = "cond";
+	if (sizeSide === "source") {
+		QSymbol = sourceSymbol;
+	}
+	byId("Q_label").innerHTML = "Q<sub>" + QSymbol + "</sub>";
+	const Q = sliderValue("Q", "MW");
+
+	let hp = makeHeatPump(kind, TSource, TSink, sizeSide, Q);
+	let errorText = "";
+	let errorHtml = "";
+	// MVR can only compress the vapour that the process has
+	const QVapMax = vapourAvailable(process);
+	if (isMvr && hp !== null && hp.Q_source > QVapMax + 1e-9) {
+		errorText = "Q_{vap} = " + fmt(hp.Q_source) + " MW, but the process has only " + fmt(QVapMax) + " MW";
+		errorHtml = "<b>Not enough process vapour:</b> this MVR needs Q<sub>vap</sub> = " + fmt(hp.Q_source) +
+			" MW, but the process has only " + fmt(QVapMax) + " MW of vapour. Choose a smaller size.";
+		hp = null;
+	} else if (TSink <= TSource) {
+		errorText = "T_{cond} must be higher than T_{" + sourceSymbol + "}";
+		errorHtml = "<b>The condenser must be warmer than the heat source.</b> Choose a higher T<sub>cond</sub>";
+		if (isMvr) {
+			errorHtml += ".";
+		} else {
+			errorHtml += " or a lower T<sub>evap</sub>.";
+		}
+	} else if (hp === null) {
+		errorText = "temperature lift too large (COP ≤ 1)";
+		errorHtml = "<b>The temperature lift is too large: COP ≤ 1.</b> Choose a smaller lift.";
+	}
+
+	const res = integrateHeatPump(process, hp);
+	const annotate = inputById("show_values").checked;
+	plotIntegration(res, annotate, byId("plot_a"), byId("plot_b"), errorText);
+	byId("report").innerHTML = integrationReport(res, "hp", errorHtml);
+	byId("streams").innerHTML = streamTable(process);
 }
 
 function start() {
 	byId("delta_T_min").textContent = String(DELTA_T_MIN);
 	byId("eta_carnot").textContent = String(ETA_CARNOT);
-	byId("Q_cond_2").textContent = String(Q_COND_PLACEMENT);
-
-	byId("process").addEventListener("input", updateAll);
-	listen(["T_evap_2", "T_cond_2", "show_values_2"], updateSection2);
-	listen(["T_evap_3", "Q_cond_3", "show_values_3"], updateSection3);
-	listen(["lift_4", "Q_vap_4", "show_values_4"], updateSection4);
-	updateAll();
+	for (const id of ["process", "kind", "size_side", "T_evap", "T_cond", "Q", "show_values"]) {
+		byId(id).addEventListener("input", update);
+	}
+	update();
 }
 
 start();

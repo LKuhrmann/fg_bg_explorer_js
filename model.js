@@ -10,7 +10,7 @@
  * mvr: process vapour that can be compressed directly (drawn red in the GCC).
  * @typedef {{name: string, T_in: number, T_out: number, Q: number, mvr: boolean}} Stream
  */
-/** @typedef {{title: string, T_cond_sizing: number, streams: Stream[]}} Background */
+/** @typedef {{title: string, streams: Stream[]}} Background */
 /** @typedef {{name: string, T_hi: number, T_lo: number, Q: number, mvr: boolean}} ShiftedStream */
 /**
  * GCC as points (T, Q). red[i] marks the segment from point i to i + 1.
@@ -32,14 +32,11 @@
 const DELTA_T_MIN = 10;
 // COP = eta_carnot * COP_Carnot
 const ETA_CARNOT = 0.5;
-// Heat pump size in section 2 (placement)
-const Q_COND_PLACEMENT = 10;
 
 /** @type {Record<string, Background>} */
 const BACKGROUNDS = {
 	A: {
 		title: "Process A",
-		T_cond_sizing: 140,
 		streams: [
 			{ name: "Vapour (condensing)", T_in: 100, T_out: 100, Q: -14, mvr: true },
 			{ name: "Hot 1", T_in: 155, T_out: 120, Q: -7, mvr: false },
@@ -51,7 +48,6 @@ const BACKGROUNDS = {
 	},
 	B: {
 		title: "Process B",
-		T_cond_sizing: 140,
 		streams: [
 			{ name: "Vapour (condensing)", T_in: 80, T_out: 80, Q: -14, mvr: true },
 			{ name: "Hot 1", T_in: 170, T_out: 150, Q: -4, mvr: false },
@@ -62,7 +58,6 @@ const BACKGROUNDS = {
 	},
 	C: {
 		title: "Process C",
-		T_cond_sizing: 140,
 		streams: [
 			{ name: "Column condenser vapour", T_in: 80, T_out: 80, Q: -14, mvr: true },
 			{ name: "Reboiler (evaporating)", T_in: 125, T_out: 125, Q: 18, mvr: false },
@@ -105,6 +100,19 @@ function vapourTemperature(backgroundName) {
 	for (const s of BACKGROUNDS[backgroundName].streams) {
 		if (s.mvr) {
 			return s.T_in;
+		}
+	}
+	throw new Error("No MVR stream in " + backgroundName);
+}
+
+/**
+ * Heat flow of the process vapour that MVR can use, in MW (positive)
+ * @param {string} backgroundName
+ */
+function vapourAvailable(backgroundName) {
+	for (const s of BACKGROUNDS[backgroundName].streams) {
+		if (s.mvr) {
+			return -s.Q;
 		}
 	}
 	throw new Error("No MVR stream in " + backgroundName);
@@ -387,6 +395,39 @@ function mvrHeatPump(T_vap, deltaTLift, Q_vap) {
 		W: W,
 		COP: COP,
 	};
+}
+
+/**
+ * One entry point for both heat pump types and both ways of sizing.
+ * kind: "CCC" (T_source = evaporator temperature) or "MVR" (T_source = process vapour temperature).
+ * sizeSide: "sink" (Q is the condenser heat) or "source" (Q is the evaporator / vapour heat).
+ * Returns null if the temperatures are not possible (T_sink <= T_source, or COP <= 1, which
+ * would make the heat source zero or negative).
+ * @param {string} kind
+ * @param {number} T_source
+ * @param {number} T_sink
+ * @param {string} sizeSide
+ * @param {number} Q
+ * @returns {HeatPump | null}
+ */
+function makeHeatPump(kind, T_source, T_sink, sizeSide, Q) {
+	if (T_sink <= T_source) {
+		return null;
+	}
+	const COP = ETA_CARNOT * carnotCop(T_source, T_sink);
+	if (COP <= 1) {
+		return null;
+	}
+	// Q_sink = Q_source + W and W = Q_sink / COP, so Q_source = Q_sink * (COP - 1) / COP
+	let QSink = Q;
+	if (sizeSide === "source") {
+		QSink = (Q * COP) / (COP - 1);
+	}
+	if (kind === "MVR") {
+		const QVap = (QSink * (COP - 1)) / COP;
+		return mvrHeatPump(T_source, T_sink - T_source, QVap);
+	}
+	return closedCycleHeatPump(T_source, T_sink, QSink);
 }
 
 /**

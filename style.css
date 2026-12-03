@@ -1,0 +1,318 @@
+:root {
+	--text: #1f2328;
+	--muted: #59636e;
+	--border: #d8dee4;
+	--panel: #f6f8fa;
+	--accent: #e26f46;
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	color: var(--text);
+}
+
+body {
+	margin: 0;
+	background: white;
+	line-height: 1.45;
+}
+
+.topbar {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 10px 24px;
+	background: rgba(255, 255, 255, 0.95);
+	border-bottom: 1px solid var(--border);
+	backdrop-filter: blur(4px);
+}
+
+.topbar h1 {
+	margin: 0;
+	font-size: 1.25rem;
+}
+
+.topbar .light {
+	font-weight: normal;
+	color: var(--muted);
+}
+
+/* Process selector: large segmented buttons */
+
+.process-picker {
+	display: flex;
+	align-items: center;
+	gap: 0;
+	padding: 4px;
+	background: #fff4ef;
+	border: 2px solid var(--accent);
+	border-radius: 12px;
+}
+
+.picker-label {
+	padding: 0 14px 0 10px;
+	font-weight: 700;
+	font-size: 1.05rem;
+}
+
+.process-picker label {
+	cursor: pointer;
+}
+
+.process-picker input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.process-picker label span {
+	display: block;
+	min-width: 2.6em;
+	padding: 6px 14px;
+	border-radius: 8px;
+	text-align: center;
+	font-size: 1.15rem;
+	font-weight: 700;
+	color: var(--accent);
+}
+
+.process-picker label:hover span {
+	background: #fde2d7;
+}
+
+.process-picker input:checked + span {
+	background: var(--accent);
+	color: white;
+}
+
+.process-picker input:focus-visible + span {
+	outline: 2px solid var(--text);
+	outline-offset: 2px;
+}
+
+.process-badge {
+	display: inline-block;
+	margin-left: 8px;
+	padding: 2px 10px;
+	border-radius: 999px;
+	background: var(--accent);
+	color: white;
+	font-size: 0.85rem;
+	font-weight: 600;
+	vertical-align: middle;
+}
+
+main {
+	max-width: 940px;
+	margin: 0 auto;
+	padding: 8px 24px 48px;
+}
+
+section {
+	border-bottom: 1px solid var(--border);
+	padding: 12px 0 24px;
+}
+
+section:last-child {
+	border-bottom: none;
+}
+
+h2 {
+	margin: 12px 0 4px;
+}
+
+.subtitle {
+	margin: 0 0 8px;
+	font-style: italic;
+	color: var(--muted);
+}
+
+.assumptions h3 {
+	margin: 8px 0 4px;
+}
+
+.hint {
+	color: var(--muted);
+	font-size: 0.9rem;
+}
+
+.frac {
+	display: inline-flex;
+	flex-direction: column;
+	vertical-align: middle;
+	text-align: center;
+	font-size: 0.9em;
+}
+
+.frac > span:first-child {
+	border-bottom: 1px solid currentColor;
+	padding: 0 3px;
+}
+
+/* Controls */
+
+.controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 28px;
+	padding: 10px 14px;
+	margin: 6px 0 10px;
+	background: var(--panel);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+}
+
+.slider {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.slider .name {
+	min-width: 3.4em;
+	font-weight: 600;
+}
+
+.slider input {
+	width: 200px;
+	accent-color: var(--accent);
+}
+
+.slider output {
+	min-width: 4.5em;
+	font-variant-numeric: tabular-nums;
+}
+
+.check {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	cursor: pointer;
+}
+
+.check input {
+	accent-color: var(--accent);
+}
+
+/* Plots */
+
+/* Everything in one column: plots, diagram, tables and notes below each other */
+
+.stack,
+.plots,
+.report {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+
+.plot-box {
+	max-width: 860px;
+}
+
+svg.plot {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	overflow: visible;
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+svg.plot .grid {
+	stroke: #e6e6e6;
+	stroke-width: 1;
+}
+
+svg.plot .axis,
+svg.plot .frame {
+	stroke: #444;
+	stroke-width: 1;
+	fill: none;
+}
+
+svg.plot .tick {
+	font-size: 12px;
+	fill: #333;
+}
+
+svg.plot .axis-label {
+	font-size: 13px;
+	fill: #222;
+}
+
+svg.plot .title {
+	font-size: 15px;
+	font-weight: 600;
+	fill: #222;
+}
+
+svg.plot .legend {
+	font-size: 12px;
+	fill: #222;
+}
+
+svg.plot .legend-frame {
+	fill: white;
+	stroke: #ccc;
+}
+
+/* Report: box diagram, tables and notes */
+
+.report {
+	margin-top: 8px;
+}
+
+svg.box-diagram {
+	display: block;
+	width: 100%;
+	max-width: 520px;
+	height: auto;
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	font-size: 13px;
+}
+
+.report-text {
+	max-width: 860px;
+}
+
+.tables {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	align-items: flex-start;
+}
+
+table {
+	border-collapse: collapse;
+	font-size: 0.92rem;
+	font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+	padding: 4px 10px;
+	border-bottom: 1px solid var(--border);
+	text-align: left;
+}
+
+th {
+	background: var(--panel);
+}
+
+td.center {
+	text-align: center;
+}
+
+table.streams {
+	margin-top: 0;
+}
+
+.notes li {
+	margin-bottom: 6px;
+}
+
+.warning {
+	color: #b00020;
+}

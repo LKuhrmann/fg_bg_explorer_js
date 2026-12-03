@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Heat pump integration: foreground / background analysis</title>
+	<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+	<h1>Heat pump integration <span class="light">foreground / background analysis</span></h1>
+	<div class="process-picker" id="process" role="radiogroup" aria-label="Process">
+		<span class="picker-label">Process</span>
+		<label><input type="radio" name="process" value="A" checked><span>A</span></label>
+		<label><input type="radio" name="process" value="B"><span>B</span></label>
+		<label><input type="radio" name="process" value="C"><span>C</span></label>
+	</div>
+</header>
+
+<main>
+
+<section class="assumptions">
+	<h3>Assumptions</h3>
+	<ul>
+		<li>ΔT<sub>min</sub> = <span id="delta_T_min"></span> K</li>
+		<li>η<sub>Carnot</sub> = <span id="eta_carnot"></span>, COP = η<sub>Carnot</sub> · COP<sub>Carnot</sub></li>
+		<li>
+			COP<sub>Carnot</sub> =
+			<span class="frac"><span>T<sub>cond</sub></span><span>T<sub>cond</sub> − T<sub>evap</sub></span></span>
+			=
+			<span class="frac"><span>T<sub>cond</sub></span><span>ΔT<sub>lift</sub></span></span>
+			(temperatures in K)
+		</li>
+	</ul>
+	<p class="hint">Choose the process (A, B or C) at the top of the page. The choice applies to all sections.</p>
+</section>
+
+<section>
+	<h2>1. Background process <span class="process-badge"></span></h2>
+	<div class="stack">
+		<div id="plot_1" class="plot-box"></div>
+		<div id="streams_1"></div>
+	</div>
+</section>
+
+<section>
+	<h2>2. CCC: temperature choice <span class="process-badge"></span></h2>
+	<p class="subtitle">for Q<sub>cond</sub> = <span id="Q_cond_2"></span> MW</p>
+	<div class="controls">
+		<label class="slider">
+			<span class="name">T<sub>evap</sub></span>
+			<input type="range" id="T_evap_2" min="50" max="110" step="10" value="90">
+			<output id="T_evap_2_out"></output>
+		</label>
+		<label class="slider">
+			<span class="name">T<sub>cond</sub></span>
+			<input type="range" id="T_cond_2" min="100" max="160" step="10" value="130">
+			<output id="T_cond_2_out"></output>
+		</label>
+		<label class="check"><input type="checkbox" id="show_values_2"> Show values</label>
+	</div>
+	<div class="plots"><div id="plot_2a" class="plot-box"></div><div id="plot_2b" class="plot-box"></div></div>
+	<div id="report_2" class="report"></div>
+</section>
+
+<section>
+	<h2>3. CCC: size <span class="process-badge"></span></h2>
+	<p class="subtitle">for T<sub>cond</sub> = <span id="T_cond_3"></span> °C</p>
+	<div class="controls">
+		<label class="slider">
+			<span class="name">T<sub>evap</sub></span>
+			<input type="range" id="T_evap_3" min="40" max="100" step="10" value="80">
+			<output id="T_evap_3_out"></output>
+		</label>
+		<label class="slider">
+			<span class="name">Q<sub>cond</sub></span>
+			<input type="range" id="Q_cond_3" min="2" max="16" step="2" value="8">
+			<output id="Q_cond_3_out"></output>
+		</label>
+		<label class="check"><input type="checkbox" id="show_values_3"> Show values</label>
+	</div>
+	<div class="plots"><div id="plot_3a" class="plot-box"></div><div id="plot_3b" class="plot-box"></div></div>
+	<div id="report_3" class="report"></div>
+</section>
+
+<section>
+	<h2>4. MVR <span class="process-badge"></span></h2>
+	<div class="controls">
+		<label class="slider">
+			<span class="name">ΔT<sub>lift</sub></span>
+			<input type="range" id="lift_4" min="10" max="80" step="10" value="30">
+			<output id="lift_4_out"></output>
+		</label>
+		<label class="slider">
+			<span class="name">Q<sub>vap</sub></span>
+			<input type="range" id="Q_vap_4" min="2" max="14" step="2" value="8">
+			<output id="Q_vap_4_out"></output>
+		</label>
+		<label class="check"><input type="checkbox" id="show_values_4"> Show values</label>
+	</div>
+	<div class="plots"><div id="plot_4a" class="plot-box"></div><div id="plot_4b" class="plot-box"></div></div>
+	<div id="report_4" class="report"></div>
+</section>
+
+</main>
+
+<!-- Plain scripts (not modules), so the page also works when opened directly from disk -->
+<script src="model.js"></script>
+<script src="svgplot.js"></script>
+<script src="figures.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -74,27 +74,90 @@ function addGcc(p, g, style) {
 }
 
 /**
+ * @typedef {{xs: number[], ys: number[], envelope: Envelope}} PocketArea
+ */
+
+/**
+ * The areas between the GCC and its pocket-free envelope, above and below the pinch,
+ * as closed polygons
+ * @param {Gcc} g
+ * @returns {PocketArea[]}
+ */
+function pocketAreas(g) {
+	const envelopes = pocketEnvelopes(g);
+	const pinch = g.pinch_index;
+	/** @type {PocketArea[]} */
+	const areas = [];
+	if (envelopes.above.has_pocket) {
+		areas.push({
+			xs: g.Q.slice(0, pinch + 1).concat(envelopes.above.Q.slice().reverse()),
+			ys: g.T.slice(0, pinch + 1).concat(envelopes.above.T.slice().reverse()),
+			envelope: envelopes.above,
+		});
+	}
+	if (envelopes.below.has_pocket) {
+		areas.push({
+			xs: g.Q.slice(pinch).concat(envelopes.below.Q),
+			ys: g.T.slice(pinch).concat(envelopes.below.T),
+			envelope: envelopes.below,
+		});
+	}
+	return areas;
+}
+
+/**
  * Grey areas between the GCC and its pocket-free envelope
  * @param {SvgPlot} p
  * @param {Gcc} g
  */
 function addPockets(p, g) {
-	const envelopes = pocketEnvelopes(g);
-	const pinch = g.pinch_index;
 	let label = "Pocket";
-	if (envelopes.above.has_pocket) {
-		const xs = g.Q.slice(0, pinch + 1).concat(envelopes.above.Q.slice().reverse());
-		const ys = g.T.slice(0, pinch + 1).concat(envelopes.above.T.slice().reverse());
-		p.polygon(xs, ys, { fill: "grey", opacity: 0.3, label: label });
-		p.line(envelopes.above.Q, envelopes.above.T, { color: "grey", dash: "dot", width: 1.5 });
+	for (const area of pocketAreas(g)) {
+		p.polygon(area.xs, area.ys, { fill: "grey", opacity: 0.3, label: label });
+		p.line(area.envelope.Q, area.envelope.T, { color: "grey", dash: "dot", width: 1.5 });
 		label = "";
 	}
-	if (envelopes.below.has_pocket) {
-		const xs = g.Q.slice(pinch).concat(envelopes.below.Q);
-		const ys = g.T.slice(pinch).concat(envelopes.below.T);
-		p.polygon(xs, ys, { fill: "grey", opacity: 0.3, label: label });
-		p.line(envelopes.below.Q, envelopes.below.T, { color: "grey", dash: "dot", width: 1.5 });
+}
+
+/**
+ * Parts of the horizontal bar from Q = 0 to Q = QBar at temperature T that lie inside the
+ * pocket areas of g, as [from, to] intervals. The polygon edges are crossed with the line
+ * at temperature T (even-odd rule: between the 1st and 2nd crossing is inside, and so on).
+ * @param {Gcc} g
+ * @param {number} T
+ * @param {number} QBar
+ * @returns {number[][]}
+ */
+function barPartsInPockets(g, T, QBar) {
+	const parts = [];
+	for (const area of pocketAreas(g)) {
+		const crossings = [];
+		const n = area.xs.length;
+		for (let i = 0; i < n; i++) {
+			const j = (i + 1) % n;
+			const y1 = area.ys[i];
+			const y2 = area.ys[j];
+			// half-open test, so a vertex exactly at T is counted once
+			if ((y1 > T) !== (y2 > T)) {
+				const frac = (T - y1) / (y2 - y1);
+				crossings.push(area.xs[i] + frac * (area.xs[j] - area.xs[i]));
+			}
+		}
+		crossings.sort(ascending);
+		for (let k = 0; k + 1 < crossings.length; k += 2) {
+			const from = Math.max(0, crossings[k]);
+			const to = Math.min(QBar, crossings[k + 1]);
+			if (to - from > 1e-3) {
+				parts.push([from, to]);
+			}
+		}
 	}
+	return parts;
+}
+
+/** @param {number} a @param {number} b */
+function ascending(a, b) {
+	return a - b;
 }
 
 /**
@@ -235,51 +298,67 @@ function addHeatPump(p, hp, annotate) {
 }
 
 /**
- * Part of the condenser or the heat source that lies in a pocket of the background GCC
- * (drawn moved to the right by dx): the bar fits under the GCC, but this part does not
- * replace utility. Only heat up to the pocket envelope replaces utility. In the plot the
- * envelope is at Q_bar - lost + dx, so the part of the bar in the pocket is lost - dx.
- * It is marked with a dotted line on the bar and a note.
+ * Marks the parts of a heat pump bar that lie in a pocket of the background GCC (drawn moved
+ * to the right by dx): a dotted white line on the bar and a note. The same rule holds for the
+ * condenser and the heat source, on either side of the pinch: what counts is where the bar
+ * lies in the plot. Heat in a pocket does not replace utility.
  * The note gives the numbers only with annotate = true.
+ * @param {SvgPlot} p
+ * @param {Gcc} background the background GCC as drawn (already moved by dx)
+ * @param {number} T shifted temperature of the bar
+ * @param {number} QBar length of the bar
+ * @param {string} color
+ * @param {string} verb "released in" (condenser) or "taken from" (heat source)
+ * @param {string} consequence second line of the note, without the numbers
+ * @param {number} probe tiny temperature offset: which side of T to look at when T is exactly
+ *   at a corner of the GCC (above for the condenser, below for the heat source)
+ * @param {boolean} annotate
+ */
+function addPocketNote(p, background, T, QBar, color, verb, consequence, probe, annotate) {
+	const parts = barPartsInPockets(background, T + probe, QBar);
+	if (parts.length === 0) {
+		return;
+	}
+	let total = 0;
+	for (const part of parts) {
+		p.line(part, [T, T], { color: "white", width: 2, dash: "dot" });
+		total += part[1] - part[0];
+	}
+	const firstWord = verb.charAt(0).toUpperCase() + verb.slice(1);
+	let lines = [firstWord + " pocket"];
+	if (annotate) {
+		lines = [fmt(total) + " MW " + verb + " pocket", consequence.replace("{X}", fmt(total))];
+	}
+	if (probe > 0) {
+		p.text(QBar + 0.5, T - 1, lines, { color: color, size: 12, halign: "left", valign: "top", box: true });
+	} else {
+		p.text(QBar + 0.5, T + 1, lines, { color: color, size: 12, halign: "left", valign: "bottom", box: true });
+	}
+}
+
+/**
+ * Pocket notes for both sides of the heat pump
  * @param {SvgPlot} p
  * @param {Integration} res
  * @param {HeatPump} hp
+ * @param {Gcc} background the background GCC as drawn (already moved by dx)
  * @param {boolean} annotate
- * @param {number} dx
  */
-function addPocketNotes(p, res, hp, annotate, dx) {
-	const tol = 1e-3;
-	const sinkInPocket = res.sink_above && res.lost_sink - dx > tol;
-	const sourceInPocket = res.source_below && res.lost_source - dx > tol;
+function addPocketNotes(p, res, hp, background, annotate) {
+	const eps = 1e-6;
+	let sinkConsequence = "Saves no Q_{h,min}, adds {X} MW to Q_{c,min}";
+	if (!res.sink_above) {
+		sinkConsequence = "Below the pinch: all condenser heat adds to Q_{c,min}";
+	}
+	addPocketNote(p, background, hp.T_sink_shifted, hp.Q_sink, COLOR_SINK, "released in",
+		sinkConsequence, eps, annotate);
 
-	if (sinkInPocket) {
-		const T = hp.T_sink_shifted;
-		const pocket = res.lost_sink - dx;
-		p.line([hp.Q_sink - pocket, hp.Q_sink], [T, T], { color: "white", width: 2, dash: "dot" });
-		let lines = ["Released in pocket"];
-		if (annotate) {
-			lines = [
-				fmt(pocket) + " MW released in pocket",
-				"Saves no Q_{h,min}, adds " + fmt(pocket) + " MW to Q_{c,min}",
-			];
-		}
-		p.text(hp.Q_sink + 0.5, T - 1, lines, { color: COLOR_SINK, size: 12, halign: "left", valign: "top", box: true });
+	let sourceConsequence = "Saves no Q_{c,min}, adds {X} MW to Q_{h,min}";
+	if (!res.source_below) {
+		sourceConsequence = "Above the pinch: all heat taken adds to Q_{h,min}";
 	}
-	if (sourceInPocket) {
-		const T = hp.T_source_shifted;
-		const pocket = res.lost_source - dx;
-		p.line([hp.Q_source - pocket, hp.Q_source], [T, T], { color: "white", width: 2, dash: "dot" });
-		let lines = ["Taken from pocket"];
-		if (annotate) {
-			lines = [
-				fmt(pocket) + " MW taken from pocket",
-				"Saves no Q_{c,min}, adds " + fmt(pocket) + " MW to Q_{h,min}",
-			];
-		}
-		p.text(hp.Q_source + 0.5, T + 1, lines, {
-			color: COLOR_SOURCE, size: 12, halign: "left", valign: "bottom", box: true,
-		});
-	}
+	addPocketNote(p, background, hp.T_source_shifted, hp.Q_source, COLOR_SOURCE, "taken from",
+		sourceConsequence, -eps, annotate);
 }
 
 /**
@@ -305,7 +384,7 @@ function plotIntegration(res, annotate, leftContainer, rightContainer, errorText
 	addGcc(p1, background, { label: "Background: process GCC" });
 	if (hp !== null) {
 		addHeatPump(p1, hp, annotate);
-		addPocketNotes(p1, res, hp, annotate, dx);
+		addPocketNotes(p1, res, hp, background, annotate);
 		if (annotate) {
 			addRemainingUtilityBar(p1, res.before, res.after, "hot", dx);
 			addRemainingUtilityBar(p1, res.before, res.after, "cold", dx);
